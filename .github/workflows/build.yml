@@ -1,0 +1,25 @@
+name: IPA
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle
+        run: |
+          for z in *.zip; do unzip -oq "$z"; done
+          cd MotorSesi
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project MotorSesi.xcodeproj -scheme MotorSesi -configuration Release -destination 'generic/platform=iOS' -derivedDataPath out CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R out/Build/Products/Release-iphoneos/MotorSesi.app Payload/
+          zip -qry MotorSesi.ipa Payload
+      - name: Yayinla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" MotorSesi/MotorSesi.ipa --title "Motor Sesi ${{ github.run_number }}" --notes ""
